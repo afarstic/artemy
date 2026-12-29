@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Новогодние ребусы</title>
+<style>
+  body{margin:0;font-family:Arial,sans-serif;background:linear-gradient(#0b1d4d,#1e4d8c);min-height:100vh;color:#222;text-align:center}
+  h1{color:#fff;margin:25px 10px 5px}
+  p.sub,#score{color:#ffe27a;font-size:18px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px;padding:20px;max-width:1100px;margin:auto}
+  .card{background:#fff;border-radius:18px;padding:15px;border:4px solid #d62828}
+  .card.ok{border-color:#2a9d3f;background:#eaffea}
+  .rebus{display:flex;justify-content:center;align-items:center;gap:6px;min-height:100px;font-size:34px;font-weight:bold}
+  .pic{font-size:62px}
+  .comma{font-size:60px;color:#d62828}
+  .part{display:flex;flex-direction:column;align-items:center}
+  .rule{font-size:18px;color:#1e4d8c}
+  input{font-size:17px;padding:7px;width:65%;border:2px solid #aaa;border-radius:8px}
+  button{font-size:15px;padding:8px 12px;margin:6px 3px;border:0;border-radius:8px;background:#d62828;color:#fff;cursor:pointer}
+  .msg{min-height:20px;font-weight:bold}
+  .snow{position:fixed;top:-20px;color:#fff;pointer-events:none;animation:fall linear infinite}
+  @keyframes fall{to{transform:translateY(110vh)}}
+  .mega{
+    font-family:'Rubik Wet Paint', Impact, sans-serif;
+    font-weight:400;
+    font-size:clamp(34px, 8vw, 100px);
+    line-height:1.1;
+    margin:30px 10px 10px;
+    color:#ffe600;
+    text-shadow:4px 4px 0 #ff2e93, 8px 8px 0 #00e5ff, 0 0 30px #fff;
+    animation:pulse 1.5s ease-in-out infinite;
+  }
+  @keyframes pulse{50%{transform:scale(1.04) rotate(-1deg)}}
+</style>
+</head>
+<body>
+<h1 class="mega">🔥 Крутые молодёжные ребусы 😎</h1>
+<link href="https://fonts.googleapis.com/css2?family=Rubik+Wet+Paint&display=swap" rel="stylesheet">
+
+<p class="sub">Запятая убирает одну букву с той стороны картинки, где стоит. «О=Е» значит: замени О на Е.</p>
+<div id="score"></div>
+<div class="grid" id="grid"></div>
+
+<script>
+// Части ребуса: "т:" текст, "к:" картинка|правило|запятые после
+const data = [
+ ["СНЕГ",    ["т:С","к:🦵|О=Е|1"]],
+ ["ЁЛКА",    ["к:🌲|Е=Ё|1","т:КА"]],
+ ["ПОДАРОК", ["т:ПОДА","к:🦞|А=О|0"]],
+ ["САНКИ",   ["т:САН","к:🐋||1"]],
+ ["СОСУЛЬКА",["т:СО","к:🧂|О=У|0","т:КА"]],
+ ["МЕТЕЛЬ",  ["т:МЕТ","к:🌲||0"]],
+ ["МОРОЗ",   ["т:МО","к:🌹||1"]],
+ ["ШАР",     ["к:🧣||1"]],
+ ["ОЛЕНЬ",   ["т:О","к:🦁|В=Н|0","т:Ь"]],
+ ["МАСКА",   ["к:🧈||2","т:КА"]],
+ ["ИГРУШКА", ["т:И","к:🍐||1","т:КА"]],
+ ["КОРОНА",  ["к:🐄|В=Н|0"]],
+ ["ШУБА",    ["к:🦷|З=Ш|0","т:А"]],
+ ["КОНЬКИ",  ["к:🐴||0","т:КИ"]],
+ ["КОНФЕТА", ["к:🐴||1","т:ФЕТА"]]
+];
+
+const grid = document.getElementById('grid');
+const solved = new Set();
+const norm = s => s.trim().toUpperCase().replace(/Ё/g,'Е');
+const showScore = () => document.getElementById('score').textContent =
+  `Разгадано: ${solved.size} из ${data.length}` + (solved.size === data.length ? ' 🎉 С Новым годом!' : '');
+
+data.forEach(([answer, parts], i) => {
+  const html = parts.map(p => {
+    const v = p.slice(2);
+    if (p[0] === 'т') return `<span>${v}</span>`;
+    const [pic, rule, commas] = v.split('|');
+    return `<span class="part"><span class="pic">${pic}</span><span class="rule">${rule}</span></span>` +
+           (+commas ? `<span class="comma">${','.repeat(+commas)}</span>` : '');
+  }).join('');
+
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML = `<b>Ребус ${i+1}</b><div class="rebus">${html}</div>
+    <input placeholder="Ваш ответ"><br>
+    <button>Проверить</button><button>Подсказка</button><div class="msg"></div>`;
+  const input = card.querySelector('input');
+  const msg = card.querySelector('.msg');
+  const [check, hint] = card.querySelectorAll('button');
+
+  check.onclick = () => {
+    if (norm(input.value) === norm(answer)) {
+      card.classList.add('ok');
+      solved.add(i);
+      msg.textContent = '✅ Правильно!';
+    } else msg.textContent = '❌ Попробуйте ещё';
+    showScore();
+  };
+  input.onkeydown = e => { if (e.key === 'Enter') check.onclick(); };
+  hint.onclick = () => msg.textContent = `Первая буква: ${answer[0]}, всего букв: ${answer.length}`;
+  grid.appendChild(card);
+});
+showScore();
+
+for (let i = 0; i < 40; i++) {
+  const s = document.createElement('div');
+  s.className = 'snow';
+  s.textContent = '❄';
+  s.style.left = Math.random()*98 + 'vw';
+  s.style.animationDuration = 6 + Math.random()*8 + 's';
+  s.style.animationDelay = -Math.random()*10 + 's';
+  document.body.appendChild(s);
+}
+</script>
+</body>
+</html>
